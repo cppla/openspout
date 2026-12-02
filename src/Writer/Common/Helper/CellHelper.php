@@ -9,6 +9,8 @@ namespace OpenSpout\Writer\Common\Helper;
  */
 final class CellHelper
 {
+    private const int ASCII_UPPERCASE_A = 65;
+
     /** @var array<int, string> Cache containing the mapping column index => column letters */
     private static array $columnIndexToColumnLettersCache = [];
 
@@ -16,7 +18,7 @@ final class CellHelper
      * Returns the column letters (base 26) associated to the base 10 column index.
      * Excel uses A to Z letters for column indexing, where A is the 1st column,
      * Z is the 26th and AA is the 27th.
-     * The mapping is zero based, so that 0 maps to A, B maps to 1, Z to 25 and AA to 26.
+     * The mapping is zero based: 0 maps to A, 25 to Z and 26 to AA.
      *
      * @param int $columnIndexZeroBased The Excel column index (0, 42, ...)
      *
@@ -29,14 +31,13 @@ final class CellHelper
         // Using isset here because it is way faster than array_key_exists...
         if (!isset(self::$columnIndexToColumnLettersCache[$originalColumnIndex])) {
             $columnLetters = '';
-            $capitalAAsciiValue = \ord('A');
 
             do {
                 $modulus = $columnIndexZeroBased % 26;
-                $columnLetters = \chr($capitalAAsciiValue + $modulus).$columnLetters;
+                $columnLetters = \chr(self::ASCII_UPPERCASE_A + $modulus).$columnLetters;
 
-                // substracting 1 because it's zero-based
-                $columnIndexZeroBased = (int) ($columnIndexZeroBased / 26) - 1;
+                // The next digit is also zero based.
+                $columnIndexZeroBased = intdiv($columnIndexZeroBased, 26) - 1;
             } while ($columnIndexZeroBased >= 0);
 
             self::$columnIndexToColumnLettersCache[$originalColumnIndex] = $columnLetters;

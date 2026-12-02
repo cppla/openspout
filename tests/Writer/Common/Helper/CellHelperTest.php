@@ -26,6 +26,9 @@ final class CellHelperTest extends TestCase
             [25, 'Z'],
             [26, 'AA'],
             [28, 'AC'],
+            [701, 'ZZ'],
+            [702, 'AAA'],
+            [16383, 'XFD'],
         ];
     }
 }

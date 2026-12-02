@@ -6,6 +6,8 @@ The library is based on upstream [v5.12.2](https://github.com/openspout/openspou
 
 Version 6.0.1 stops XLSX and ODS row iteration when the XML reader reaches the end of its input. The XLSX reader releases its shared-string cache if parsing fails and accepts workbooks whose declared string count differs from the number of entries. See upstream [#430](https://github.com/openspout/openspout/pull/430), [#447](https://github.com/openspout/openspout/pull/447), and [#416](https://github.com/openspout/openspout/pull/416).
 
+Version 6.0.2 removes the legacy PHP reflection branch and uses integer division when converting column indices to spreadsheet column letters.
+
 ## Install
 
 Configure this repository in the consuming project's root Composer configuration and require the release.
