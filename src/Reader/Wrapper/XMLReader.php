@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenSpout\Reader\Wrapper;
 
+use DOMElement;
 use DOMNode;
 use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Reader\Exception\XMLProcessingException;
@@ -90,6 +91,20 @@ final class XMLReader extends \XMLReader
         $this->useXMLInternalErrors();
         $node = parent::expand($baseNode);
         $this->resetXMLInternalErrorsSettingAndThrowIfXMLErrorOccured();
+
+        return $node;
+    }
+
+    /**
+     * @throws XMLProcessingException If the current element cannot be expanded
+     */
+    public function expandElement(): DOMElement
+    {
+        // PHP may emit a warning in addition to the libxml errors collected by expand().
+        $node = @$this->expand();
+        if (!$node instanceof DOMElement) {
+            throw new XMLProcessingException('Unable to expand the current element');
+        }
 
         return $node;
     }

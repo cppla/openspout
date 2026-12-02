@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace OpenSpout\Reader\XLSX\Manager;
 
+use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Reader\Exception\SharedStringNotFoundException;
+use OpenSpout\Reader\Exception\XMLProcessingException;
 use OpenSpout\Reader\XLSX\Manager\SharedStringsCaching\CachingStrategyFactory;
+use OpenSpout\Reader\XLSX\Manager\SharedStringsCaching\CachingStrategyFactoryInterface;
+use OpenSpout\Reader\XLSX\Manager\SharedStringsCaching\CachingStrategyInterface;
 use OpenSpout\Reader\XLSX\Manager\SharedStringsCaching\FileBasedStrategy;
 use OpenSpout\Reader\XLSX\Manager\SharedStringsCaching\InMemoryStrategy;
 use OpenSpout\Reader\XLSX\Manager\SharedStringsCaching\MemoryLimit;
@@ -42,6 +46,21 @@ final class SharedStringsManagerTest extends TestCase
         $sharedStringsManager->getStringAtIndex(PHP_INT_MAX);
     }
 
+    public function testInterruptedExtractionClearsTheCache(): void
+    {
+        $cache = $this->createMock(CachingStrategyInterface::class);
+        $cache->method('addStringForIndex')->willThrowException(new XMLProcessingException('Interrupted while reading'));
+        $cache->expects(self::once())->method('clearCache');
+        $factory = self::createStub(CachingStrategyFactoryInterface::class);
+        $factory->method('createBestCachingStrategy')->willReturn($cache);
+
+        $file = TestUsingResource::getResourcePath('one_sheet_with_shared_strings.xlsx');
+        $manager = new SharedStringsManager($file, new Options(), new WorkbookRelationshipsManager($file), $factory);
+        $this->expectException(IOException::class);
+        $this->expectExceptionMessage('Interrupted while reading');
+        $manager->extractSharedStrings();
+    }
+
     public function testGetStringAtIndexShouldReturnTheCorrectStringIfFound(): void
     {
         $sharedStringsManager = $this->createSharedStringsManager();
@@ -55,6 +74,32 @@ final class SharedStringsManagerTest extends TestCase
 
         $usedCachingStrategy = ReflectionHelper::getValueOnObject($sharedStringsManager, 'cachingStrategy');
         self::assertInstanceOf(InMemoryStrategy::class, $usedCachingStrategy);
+    }
+
+    public function testGetStringAtIndexShouldReturnStringsBeyondTheUnderstatedUniqueCount(): void
+    {
+        $sharedStringsManager = $this->createSharedStringsManager('one_sheet_with_shared_strings_understated_unique_count.xlsx');
+        $sharedStringsManager->extractSharedStrings();
+
+        $sharedString = $sharedStringsManager->getStringAtIndex(24);
+        self::assertSame('s1--E5', $sharedString);
+
+        $usedCachingStrategy = ReflectionHelper::getValueOnObject($sharedStringsManager, 'cachingStrategy');
+        self::assertInstanceOf(InMemoryStrategy::class, $usedCachingStrategy);
+    }
+
+    public function testGetStringAtIndexShouldThrowExceptionForMissingIndexBelowTheOverstatedUniqueCount(): void
+    {
+        $sharedStringsManager = $this->createSharedStringsManager('one_sheet_with_shared_strings_overstated_unique_count.xlsx');
+        $sharedStringsManager->extractSharedStrings();
+
+        $usedCachingStrategy = ReflectionHelper::getValueOnObject($sharedStringsManager, 'cachingStrategy');
+        self::assertInstanceOf(InMemoryStrategy::class, $usedCachingStrategy);
+
+        self::assertSame('s1--E5', $sharedStringsManager->getStringAtIndex(24));
+
+        $this->expectException(SharedStringNotFoundException::class);
+        $sharedStringsManager->getStringAtIndex(27);
     }
 
     public function testGetStringAtIndexShouldWorkWithMultilineStrings(): void

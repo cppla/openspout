@@ -7,6 +7,7 @@ namespace OpenSpout\Reader\XLSX\Manager\SharedStringsCaching;
 use OpenSpout\Reader\Exception\SharedStringNotFoundException;
 use OpenSpout\TestUsingResource;
 use PHPUnit\Framework\TestCase;
+use ReflectionHelper;
 
 /**
  * @internal
@@ -46,5 +47,13 @@ final class FileBasedStrategyTest extends TestCase
         self::assertSame('a', $this->strategy->getStringAtIndex(0));
         self::assertSame('b', $this->strategy->getStringAtIndex(999));
         self::assertSame('c', $this->strategy->getStringAtIndex(999 * 2));
+    }
+
+    public function testClearClosesAnUnfinishedCache(): void
+    {
+        $this->strategy->addStringForIndex('value', 0);
+        $pointer = ReflectionHelper::getValueOnObject($this->strategy, 'tempFilePointer');
+        $this->strategy->clearCache();
+        self::assertIsClosedResource($pointer);
     }
 }

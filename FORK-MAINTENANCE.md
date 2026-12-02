@@ -1,8 +1,10 @@
 # OpenSpout maintenance fork
 
-Version 6.0.0 requires PHP 8.6 or later in the 8.x series. This fork publishes standard semantic versions from `main` and keeps the Composer package name `openspout/openspout`. Version 5.12.2-patch.1 remains available to projects using PHP 8.3–8.5.
+The 6.0 series requires PHP 8.6 or later in the 8.x series. This fork publishes standard semantic versions from `main` and keeps the Composer package name `openspout/openspout`. Version 5.12.2-patch.1 remains available to projects using PHP 8.3–8.5.
 
 The library is based on upstream [v5.12.2](https://github.com/openspout/openspout/releases/tag/v5.12.2), commit `0fe609da95101d537411f4a978345f2f882eb935`. It retains the existing MIT and historical Apache-2.0 notices. The fork detects libxml failures from `XMLReader::expand()` while reading spreadsheets.
+
+Version 6.0.1 stops XLSX and ODS row iteration when the XML reader reaches the end of its input. The XLSX reader releases its shared-string cache if parsing fails and accepts workbooks whose declared string count differs from the number of entries. See upstream [#430](https://github.com/openspout/openspout/pull/430), [#447](https://github.com/openspout/openspout/pull/447), and [#416](https://github.com/openspout/openspout/pull/416).
 
 ## Install
 

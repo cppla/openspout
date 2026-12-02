@@ -103,6 +103,7 @@ final class FileBasedStrategy implements CachingStrategyInterface
         if (null !== $this->tempFilePointer) {
             $this->writeMemoryTempFilePath = '';
             fclose($this->tempFilePointer);
+            $this->tempFilePointer = null;
         }
     }
 
@@ -149,7 +150,10 @@ final class FileBasedStrategy implements CachingStrategyInterface
      */
     public function clearCache(): void
     {
-        $this->fileSystemHelper->deleteFolderRecursively($this->tempFolder);
+        $this->closeCache();
+        if (is_dir($this->tempFolder)) {
+            $this->fileSystemHelper->deleteFolderRecursively($this->tempFolder);
+        }
     }
 
     /**

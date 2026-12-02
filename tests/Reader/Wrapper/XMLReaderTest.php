@@ -15,6 +15,22 @@ use ReflectionHelper;
  */
 final class XMLReaderTest extends TestCase
 {
+    public function testExpandElementRejectsATextNode(): void
+    {
+        $xmlReader = XMLReader::fromString('<cell>value</cell>');
+        $xmlReader->read();
+        self::assertSame('cell', $xmlReader->expandElement()->tagName);
+        $xmlReader->read();
+
+        $this->expectException(XMLProcessingException::class);
+
+        try {
+            $xmlReader->expandElement();
+        } finally {
+            $xmlReader->close();
+        }
+    }
+
     public function testOpenShouldFailIfFileInsideZipDoesNotExist(): void
     {
         $resourcePath = TestUsingResource::getResourcePath('one_sheet_with_inline_strings.xlsx');
