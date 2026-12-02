@@ -60,57 +60,41 @@ final readonly class DateFormatHelper
      */
     public static function toPHPDateFormat(string $excelDateFormat): string
     {
-        // Remove brackets potentially present at the beginning of the format string
-        // and text portion of the format at the end of it (starting with ";")
-        // See §18.8.31 of ECMA-376 for more detail.
-        $dateFormat = preg_replace('/^(?:\[\$[^\]]+?\])?([^;]*).*/', '$1', $excelDateFormat);
+        // Ignore the locale/currency prefix. A semicolon starts a new format
+        // section only when it is outside a quoted or backslash-escaped literal.
+        $dateFormat = preg_replace('/^\[\$[^\]]+\]/', '', $excelDateFormat);
         \assert(null !== $dateFormat);
+        $parts = preg_split('/("[^"]*"|\\\[a-zA-Z";\\\]|;)/u', $dateFormat, -1, PREG_SPLIT_DELIM_CAPTURE);
+        \assert(false !== $parts);
+        $sectionEnd = array_search(';', $parts, true);
+        if (false !== $sectionEnd) {
+            $parts = \array_slice($parts, 0, $sectionEnd);
+        }
 
-        // Double quotes are used to escape characters that must not be interpreted.
-        // For instance, ["Day " dd] should result in "Day 13" and we should not try to interpret "D", "a", "y"
-        // By exploding the format string using double quote as a delimiter, we can get all parts
-        // that must be transformed (even indexes) and all parts that must not be (odd indexes).
-        $dateFormatParts = explode('"', $dateFormat);
+        // An unquoted AM/PM marker applies to all hours in this section.
+        $formatParts = array_filter($parts, static fn (int $i): bool => 0 === $i % 2, ARRAY_FILTER_USE_KEY);
+        $hourMapping = self::has12HourFormatMarker(implode(' ', $formatParts)) ? self::KEY_HOUR_12 : self::KEY_HOUR_24;
 
-        foreach ($dateFormatParts as $partIndex => $dateFormatPart) {
-            // do not look at odd indexes
-            if (1 === $partIndex % 2) {
+        foreach ($parts as $i => $part) {
+            if (1 === $i % 2) {
+                if ('"' === $part[0]) {
+                    $characters = preg_split('//u', substr($part, 1, -1), -1, PREG_SPLIT_NO_EMPTY);
+                    \assert(false !== $characters);
+                    $parts[$i] = [] === $characters ? '' : '\\'.implode('\\', $characters);
+                }
+
+                // Backslash-escaped letters, quotes, semicolons and backslashes
+                // are already valid literals for DateTime::format().
                 continue;
             }
 
-            // Make sure all characters are lowercase, as the mapping table is using lowercase characters
-            $transformedPart = strtolower($dateFormatPart);
-
-            // Remove escapes related to non-format characters
-            $transformedPart = str_replace('\\', '', $transformedPart);
-
-            // Apply general transformation first...
-            $transformedPart = strtr($transformedPart, self::excelDateFormatToPHPDateFormatMapping[self::KEY_GENERAL]);
-
-            // ... then apply hour transformation, for 12-hour or 24-hour format
-            if (self::has12HourFormatMarker($dateFormatPart)) {
-                $transformedPart = strtr($transformedPart, self::excelDateFormatToPHPDateFormatMapping[self::KEY_HOUR_12]);
-            } else {
-                $transformedPart = strtr($transformedPart, self::excelDateFormatToPHPDateFormatMapping[self::KEY_HOUR_24]);
-            }
-
-            // overwrite the parts array with the new transformed part
-            $dateFormatParts[$partIndex] = $transformedPart;
+            // An escaped separator such as \: still identifies minutes in hh\:mm.
+            $part = strtolower(str_replace('\\', '', $part));
+            $part = strtr($part, self::excelDateFormatToPHPDateFormatMapping[self::KEY_GENERAL]);
+            $parts[$i] = strtr($part, self::excelDateFormatToPHPDateFormatMapping[$hourMapping]);
         }
 
-        // Merge all transformed parts back together
-        $phpDateFormat = implode('"', $dateFormatParts);
-
-        // Finally, to have the date format compatible with the DateTime::format() function, we need to escape
-        // all characters that are inside double quotes (and double quotes must be removed).
-        // For instance, ["Day " dd] should become [\D\a\y\ dd]
-        return preg_replace_callback('/"(.+?)"/', static function ($matches): string {
-            $stringToEscape = $matches[1];
-            $letters = preg_split('//u', $stringToEscape, -1, PREG_SPLIT_NO_EMPTY);
-            \assert(false !== $letters);
-
-            return '\\'.implode('\\', $letters);
-        }, $phpDateFormat);
+        return implode('', $parts);
     }
 
     /**

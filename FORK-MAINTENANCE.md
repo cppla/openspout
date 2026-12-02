@@ -8,6 +8,8 @@ Version 6.0.1 stops XLSX and ODS row iteration when the XML reader reaches the e
 
 Version 6.0.2 removes the legacy PHP reflection branch and uses integer division when converting column indices to spreadsheet column letters.
 
+Version 6.0.3 writes a valid `A1` dimension for empty XLSX sheets. XLSX and ODS writers reuse wrap styles for multiline cells and respect an explicit wrapping preference. The XLSX reader preserves escaped letters in date formats, including the literal `T` in timestamps.
+
 ## Install
 
 Configure this repository in the consuming project's root Composer configuration and require the release.
@@ -41,9 +43,7 @@ OpenSpout is not a namespace-only replacement for Box Spout 3 or Dcat EasyExcel.
 Use a dedicated exporter that retains Dcat's chunked all/current/selected row scopes.
 For card secrets and other untrusted strings, explicitly construct `StringCell` rather than
 using `Cell::fromValue` or `Row::fromValues`, which can infer formulas.
-Reuse immutable `Style` instances. In particular, supply one shared `new Style(shouldWrapText: true)`
-for body text: constructing default multiline StringCells repeatedly creates distinct wrapping
-styles, and the style registry deduplicates object identities rather than equal style values.
+Reuse immutable `Style` instances across cells. Writers register a wrapping variant once per style for multiline text when the style leaves wrapping unspecified.
 The included streaming check demonstrates this supported integration pattern.
 
 ## Maintenance

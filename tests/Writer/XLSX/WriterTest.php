@@ -700,14 +700,23 @@ final class WriterTest extends TestCase
         $writer->openToFile($resourcePath);
 
         $writer->addNewSheetAndMakeItCurrent();
+        $writer->addRow(new Row([]));
         $writer->close();
 
         $xmlReader = $this->getXmlReaderForSheetFromXmlFile($fileName, '1');
         $xmlReader->setParserProperty(XMLReader::VALIDATE, true);
         self::assertTrue($xmlReader->isValid(), 'worksheet xml is not valid');
         $xmlReader->setParserProperty(XMLReader::VALIDATE, false);
+        $xmlReader->readUntilNodeFound('dimension');
+        self::assertSame('A1', $xmlReader->getAttribute('ref'));
         $xmlReader->readUntilNodeFound('sheetData');
         self::assertSame('sheetData', $xmlReader->getCurrentNodeName(), 'worksheet xml does not have sheetData');
+        $xmlReader->close();
+
+        $secondSheet = $this->getXmlReaderForSheetFromXmlFile($fileName, '2');
+        $secondSheet->readUntilNodeFound('dimension');
+        self::assertSame('A1', $secondSheet->getAttribute('ref'));
+        $secondSheet->close();
     }
 
     public function testGeneratedFileShouldHaveTheCorrectMimeType(): void

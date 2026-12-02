@@ -378,11 +378,10 @@ final class FileSystemHelper implements FileSystemWithRootFolderHelperInterface
             } elseif ($options->pageSetup?->fitToPage) {
                 fwrite($worksheetFilePointer, '<sheetPr><pageSetUpPr fitToPage="true"/></sheetPr>');
             }
-            $sheetRange = \sprintf(
-                '%s%s:%s%s',
-                CellHelper::getColumnLettersFromColumnIndex(0),
-                1,
-                CellHelper::getColumnLettersFromColumnIndex($worksheet->getMaxNumColumns() - 1),
+            $numColumns = $worksheet->getMaxNumColumns();
+            $sheetRange = 0 === $numColumns ? 'A1' : \sprintf(
+                'A1:%s%d',
+                CellHelper::getColumnLettersFromColumnIndex($numColumns - 1),
                 $worksheet->getLastWrittenRowIndex()
             );
             fwrite($worksheetFilePointer, \sprintf('<dimension ref="%s"/>', $sheetRange));
